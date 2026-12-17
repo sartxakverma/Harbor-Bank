@@ -47,7 +47,7 @@ In Admin → Inbox, expand a message and select Delete message. After confirmati
 
 ## Website login
 
-Your app login is separate from MySQL. Use fictional details and demo IDs like DEMO-1234. If you have a legacy four-digit PIN, choose Card & PIN and then Using a four-digit PIN? and enter the old card and PIN once to set up the new login. This keeps your existing balance and history.
+Your app login is separate from MySQL. Use fictional details. PAN and Aadhaar accept made-up values in any format. If you have a legacy four-digit PIN, choose Card & PIN and then Using a four-digit PIN? and enter the old card and PIN once to set up the new login. This keeps your existing balance and history.
 
 Sign in to see the balance and select Show card number on the purple card. Every deposit, withdrawal and fast cash transaction requires your six-digit PIN. The withdrawal limit is ₹10,000. Forgot the PIN? Select Change PIN and confirm your username and password to create a replacement. Passwords and PINs are stored as hashes.
 

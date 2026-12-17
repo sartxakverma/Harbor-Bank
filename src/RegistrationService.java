@@ -218,11 +218,6 @@ final class RegistrationService {
             formData.getProperty("postal").matches("[0-9]{6}"),
             "Enter a six-digit postal code"
         );
-        Validation.check(
-            formData.getProperty("pan").matches("DEMO-[0-9]{4}") &&
-                formData.getProperty("aadhaar").matches("DEMO-[0-9]{4}"),
-            "Use demo IDs only, like DEMO-1234"
-        );
         Database.update(
             db,
             "INSERT INTO applications(form_no,card,services,details) VALUES (?,?,?,JSON_OBJECT(" +

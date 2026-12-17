@@ -63,8 +63,8 @@ const demoProfile = {
   income: 'No income',
   education: 'Graduate',
   occupation: 'Student',
-  pan: 'DEMO-2468',
-  aadhaar: 'DEMO-1357',
+  pan: 'SamplePAN',
+  aadhaar: 'SampleAadhaar',
   senior: 'No',
   existing: 'No',
 };
@@ -144,7 +144,6 @@ function BirthDate({ value, onChange }) {
 
 function Field({ field: [key, label, kind], value = '', update }) {
   if (kind === 'date') return <BirthDate value={value} onChange={update} />;
-  const demo = ['pan', 'aadhaar'].includes(key);
   if (key === 'email')
     return (
       <label>
@@ -172,9 +171,7 @@ function Field({ field: [key, label, kind], value = '', update }) {
           type={kind || 'text'}
           maxLength={key === 'name' ? 60 : 120}
           inputMode={key === 'postal' ? 'numeric' : undefined}
-          pattern={demo ? 'DEMO-[0-9]{4}' : key === 'postal' ? '[0-9]{6}' : undefined}
-          placeholder={demo ? 'DEMO-1234' : undefined}
-          title={demo ? 'Use DEMO- followed by four digits' : undefined}
+          pattern={key === 'postal' ? '[0-9]{6}' : undefined}
         />
       )}
     </label>
@@ -254,7 +251,7 @@ export default function Application({ email, cancel, send, busy, error, clear })
       <p>
         Use fictional details only.{' '}
         {step === 0 && 'Your email comes from your website registration and cannot be edited here.'}{' '}
-        {step === 1 && 'For both IDs, enter DEMO- followed by four digits.'}
+        {step === 1 && 'Use made-up PAN and Aadhaar values in any format. Never enter real IDs.'}
       </p>
       {notice && <p role="status">{notice}</p>}
       <form
