@@ -28,21 +28,37 @@ final class Admin {
     }
 
     // Local console only. No web endpoint can register an administrator.
-    static void setup(Database database) throws Exception {
+    static void setup(Database database, boolean addingSecond) throws Exception {
         Console console = System.console();
         if (console == null) throw new IllegalStateException(
-            "Use StartBank.cmd --setup-admin in a terminal."
+            "Run the admin command in an interactive terminal."
         );
         try (
             Connection db = database.open();
             Statement s = db.createStatement();
-            ResultSet row = s.executeQuery("SELECT id FROM bank_admin")
+            ResultSet row = s.executeQuery("SELECT id, username FROM bank_admin ORDER BY id")
         ) {
-            if (row.next()) {
-                console.printf("Administrator already configured. Open /admin to sign in.%n");
+            boolean hasAdmin = row.next();
+            if (hasAdmin && !addingSecond) {
+                console.printf("Administrator already configured. Use --add-admin for a second login.%n");
                 return;
             }
+            String owner = null;
+            if (addingSecond) {
+                if (!hasAdmin || row.getInt("id") != 1) {
+                    console.printf("Create the first administrator with --setup-admin first.%n");
+                    return;
+                }
+                owner = row.getString("username");
+                if (row.next()) {
+                    console.printf("Two administrators already exist. No changes made.%n");
+                    return;
+                }
+                String current = new String(console.readPassword("First administrator password: "));
+                verify(db, owner, current, System.currentTimeMillis());
+            }
             String name = console.readLine("New admin username: ").strip().toLowerCase(Locale.ROOT);
+            Validation.check(!name.equalsIgnoreCase(owner), "Choose a different administrator username.");
             Validation.check(
                 name.matches("[a-z0-9._]{3,40}"),
                 "Use 3–40 letters, digits, dots or underscores"
@@ -57,14 +73,18 @@ final class Admin {
                 "Passwords do not match"
             );
             String salt = UUID.randomUUID().toString();
+            db.setAutoCommit(false);
             Database.update(
                 db,
-                "INSERT INTO bank_admin VALUES (1,?,?,?)",
+                "INSERT INTO bank_admin(id,username,password_hash,salt) VALUES (?,?,?,?)",
+                addingSecond ? 2 : 1,
                 name,
                 Credentials.hash(secret, salt),
                 salt
             );
-            console.printf("Admin created. Run StartBank.cmd and open /admin.%n");
+            if (addingSecond) audit(db, owner, "Added admin: " + name, null);
+            db.commit();
+            console.printf("Administrator created. Open /admin to sign in.%n");
         }
     }
 
@@ -87,24 +107,21 @@ final class Admin {
     private static void verify(Connection db, String name, String password, long now) throws Exception {
         while (!failures.isEmpty() && failures.peek() < now - 60_000) failures.remove();
         Validation.check(failures.size() < 5, "Too many failed checks. Try again in one minute.");
-        try (
-            var s = db.createStatement();
-            var resultSet = s.executeQuery("SELECT * FROM bank_admin WHERE id=1")
-        ) {
-            Validation.check(
-                resultSet.next(),
-                "Run StartBank.cmd --setup-admin in the project terminal first."
-            );
-            if (
-                !Credentials.hash(password, resultSet.getString("salt")).equals(
-                    resultSet.getString("password_hash")
-                ) ||
-                !resultSet.getString("username").equals(name)
-            ) {
-                failures.add(now);
-                throw new IllegalArgumentException("Incorrect admin credentials");
+        try (var query = db.prepareStatement(
+            "SELECT username, password_hash, salt FROM bank_admin WHERE username=? AND id IN (1,2)"
+        )) {
+            query.setString(1, name);
+            try (var row = query.executeQuery()) {
+                boolean found = row.next();
+                String salt = found ? row.getString("salt") : UUID.randomUUID().toString();
+                String hash = Credentials.hash(password, salt);
+                if (found && name.equals(row.getString("username")) && hash.equals(row.getString("password_hash"))) {
+                    return;
+                }
             }
         }
+        failures.add(now);
+        throw new IllegalArgumentException("Incorrect admin credentials");
     }
 
     // Each query returns JSON_OBJECT as its first column, so MySQL escapes profile text.

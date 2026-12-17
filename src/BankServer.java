@@ -35,8 +35,8 @@ public class BankServer {
             System.exit(1);
             return;
         }
-        if (args.length > 0 && args[0].equals("--setup-admin")) {
-            Admin.setup(database);
+        if (args.length > 0 && (args[0].equals("--setup-admin") || args[0].equals("--add-admin"))) {
+            Admin.setup(database, args[0].equals("--add-admin"));
             return;
         }
         var env = System.getenv();

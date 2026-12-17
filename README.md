@@ -67,6 +67,8 @@ Each account has a permanent 12-digit number shown on the dashboard and in the a
 
 ## Administrator setup
 
+To add a second administrator, connect to the same MySQL database and run `.\StartBank.cmd --add-admin` in an interactive terminal. Enter the first administrator's password, then a distinct username and a new password for the second administrator. Both have the same privileges and separate activity log entries. Repeating the command cannot overwrite either login. Deploy the updated server before signing in with the second account.
+
 Stop any older server. In the IntelliJ terminal, run `.\StartBank.cmd --setup-admin`. Sign in to MySQL, then choose a separate admin username and a 12–128 character password. This creates one administrator in bank_admin. Running setup again leaves the existing administrator unchanged. Run `.\StartBank.cmd` to start the server and visit http://127.0.0.1:8080/admin.
 
 The admin directory lists accounts with a username. Legacy four-digit accounts need to set up their login first. Search by customer name, username, account number or card number. Previous and Next appear only for multiple pages of results (20 per page). Each profile shows registration data, a masked card number, balance, and transaction history. Activity log displays the latest 100 administrator events. Admin sessions expire after ten minutes without a request.
