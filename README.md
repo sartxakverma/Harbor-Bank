@@ -2,6 +2,35 @@
 
 Harbor Bank is a Java and React banking simulator backed by MySQL. Register, open a demo account, make deposits or withdrawals and review the transaction history. Administrators can look up accounts and manage support messages. Use fictional data.
 
+## Where is Harbor Bank hosted?
+
+- **Website and Java server** — [Render dashboard](https://dashboard.render.com/) → harbor-bank → Environment. Open the [live website](https://harbor-bank.onrender.com/) or [admin login](https://harbor-bank.onrender.com/admin).
+- **MySQL database** — [Filess.io](https://filess.io/) → Databases → select the database that matches `BANK_DB_NAME` in Render. Check Overview and Connections for the connection details.
+- **Source code** — [Harbor-Bank on GitHub](https://github.com/sartxakverma/Harbor-Bank).
+
+## Add a second admin to the live website
+
+Harbor Bank supports two admins with equal permissions. You need the first admin’s password.
+
+1. Open a new PowerShell terminal in IntelliJ at the project root.
+2. Run this block and enter the **Filess.io** host, port and database name when asked.
+
+   ```powershell
+   $env:BANK_DB_HOST = Read-Host "Filess host"
+   $env:BANK_DB_PORT = Read-Host "Filess port"
+   $env:BANK_DB_NAME = Read-Host "Filess database name"
+   $env:BANK_CREATE_DB = "false"
+   $env:BANK_DB_USER = $null
+   $env:BANK_DB_PASSWORD = $null
+   .\StartBank.cmd --add-admin
+   ```
+
+3. At `Local MySQL username`, enter the **Filess database username**, then its password.
+4. Enter the first admin’s password. Choose a different username for the second admin and enter the new password twice (12–128 characters).
+5. Close the terminal tab to clear the hosted database settings. Test the new login on the [live admin page](https://harbor-bank.onrender.com/admin).
+
+For an empty database, use `.\StartBank.cmd --setup-admin` in step 2 to create the first admin. Keep passwords out of GitHub.
+
 ## Project layout
 
 | Folder | Contents |
@@ -65,11 +94,9 @@ The application uses the registered email from website_users. The server copies 
 
 Each account has a permanent 12-digit number shown on the dashboard and in the admin directory. On startup MySQL assigns numbers to existing accounts that lack one. New accounts get a number during account opening. Card numbers remain separate and the application reference stays internal.
 
-## Administrator setup
+## Local admin setup
 
-To add a second administrator, connect to the same MySQL database and run `.\StartBank.cmd --add-admin` in an interactive terminal. Enter the first administrator's password, then a distinct username and a new password for the second administrator. Both have the same privileges and separate activity log entries. Repeating the command cannot overwrite either login. Deploy the updated server before signing in with the second account.
-
-Stop any older server. In the IntelliJ terminal, run `.\StartBank.cmd --setup-admin`. Sign in to MySQL, then choose a separate admin username and a 12–128 character password. This creates one administrator in bank_admin. Running setup again leaves the existing administrator unchanged. Run `.\StartBank.cmd` to start the server and visit http://127.0.0.1:8080/admin.
+In a fresh IntelliJ terminal using local MySQL settings, run `.\StartBank.cmd --setup-admin` once. Start the server with `.\StartBank.cmd` and open the [local admin page](http://127.0.0.1:8080/admin).
 
 The admin directory lists accounts with a username. Legacy four-digit accounts need to set up their login first. Search by customer name, username, account number or card number. Previous and Next appear only for multiple pages of results (20 per page). Each profile shows registration data, a masked card number, balance, and transaction history. Activity log displays the latest 100 administrator events. Admin sessions expire after ten minutes without a request.
 
