@@ -2,6 +2,16 @@
 
 Harbor Bank is a Java and React banking simulator backed by MySQL. Register, open a demo account, make deposits or withdrawals and review the transaction history. Administrators can look up accounts and manage support messages. Use fictional data.
 
+## Project layout
+
+| Folder | Contents |
+| --- | --- |
+| [src](src) | Java server, banking rules and MySQL access |
+| [frontend](frontend) | React components |
+| [public](public) | Page template, styles and licensed font |
+| [database](database) | Read-only MySQL Workbench queries |
+| [tests](tests) | Java model and HTTP integration tests |
+
 ## Hosting with Docker Compose
 
 Install Docker with Compose. Copy `.env.example` to `.env` and set a long random BANK_DB_PASSWORD before the first launch. From the project root run
@@ -25,11 +35,7 @@ Open this project and use the Terminal tab. Run `.\StartBank.cmd` in PowerShell 
 
 Alternatively create an IntelliJ Application configuration for BankServer with src marked as a source root and lib/mysql-connector-j.jar on the classpath. Set BANK_DB_USER and BANK_DB_PASSWORD locally as environment variables. Avoid sharing or committing credentials. The terminal launcher avoids saving your password in IntelliJ settings.
 
-The default MySQL endpoint is 127.0.0.1 port 3306 with TLS required. Set BANK_DB_PORT for a different port. Use an account with CREATE, SELECT, INSERT and UPDATE on harbor_bank.*. The app creates accounts, account_numbers, account_logins, applications, transactions, bank_admin, admin_events, support_messages and website_users on startup. Refresh Schemas in Workbench and run workbench.sql to inspect them.
-
-Run `.\AuditBank.cmd` from IntelliJ to list tables and summary counts for local harbor_bank. This read-only report goes to out/database-audit.txt. Review legacy accounts and pending registrations individually before any cleanup.
-
-After stopping legacy server versions, run `.\CleanupBank.cmd` from IntelliJ with a MySQL login that has DROP permission. It checks the two retired reset tables, skips populated or absent tables, and removes empty ones. The summary is saved to out/database-cleanup.txt.
+The default MySQL endpoint is 127.0.0.1 port 3306 with TLS required. Set BANK_DB_PORT for a different port. Use an account with CREATE, SELECT, INSERT and UPDATE on harbor_bank.*. The app creates accounts, account_numbers, account_logins, applications, transactions, bank_admin, admin_events, support_messages and website_users on startup. Refresh Schemas in Workbench and run [database/workbench.sql](database/workbench.sql) to inspect them.
 
 ## Registration and support
 
@@ -53,7 +59,7 @@ Choose username plus password or card number plus six-digit PIN. Your dashboard 
 - Forgot your password? Sign in with your card and PIN, then confirm them under Change password.
 - If you lose both sign-in methods, there is currently no reset option. Email OTP is not implemented.
 
-Existing databases work without migration. Older recovery_codes and assisted_resets tables are ignored. For an optional archive, stop old server versions and run archive-reset-tables.sql in Workbench with schema modification privileges. It renames only the retired tables and preserves their data. New installations use nine tables. The application uses the registered email from website_users. The server copies it into applications.details when opening the account. Email ownership is not verified.
+The application uses the registered email from website_users. The server copies it into applications.details when opening the account. Email ownership is not verified.
 
 ## Account numbers
 
@@ -100,7 +106,7 @@ Tests run on port 18082. Configure BANK_DB_USER and BANK_DB_PASSWORD in a local 
 ```powershell
 $env:Path = "C:\Program Files\Java\jdk-24\bin;" + $env:Path
 javac -encoding UTF-8 -sourcepath src -d out/web src/BankServer.java
-node test.mjs
+node tests/integration.mjs
 ```
 
 ## Scope

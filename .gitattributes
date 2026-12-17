@@ -1,0 +1,6 @@
+* text=auto
+*.cmd text eol=crlf
+*.java text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.woff2 binary
