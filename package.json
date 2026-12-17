@@ -1,7 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild frontend/main.jsx --bundle --minify --outfile=public/app.js"
+    "build": "npm run build:production -- --sourcemap=linked",
+    "build:production": "esbuild frontend/main.jsx --bundle --minify --outfile=public/app.js"
   },
   "dependencies": {
     "lucide-react": "^0.577.0",

@@ -5,11 +5,11 @@ services:
       MYSQL_DATABASE: harbor_bank
       MYSQL_USER: harbor
       MYSQL_PASSWORD: ${BANK_DB_PASSWORD:?Set BANK_DB_PASSWORD in .env}
-      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
     volumes:
       - bank-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 --silent']
       interval: 5s
       timeout: 4s
       retries: 30
@@ -23,6 +23,6 @@ services:
       BANK_DB_USER: harbor
       BANK_DB_PASSWORD: ${BANK_DB_PASSWORD:?Set BANK_DB_PASSWORD in .env}
     ports:
-      - "127.0.0.1:8080:8080"
+      - '127.0.0.1:8080:8080'
 volumes:
   bank-data:

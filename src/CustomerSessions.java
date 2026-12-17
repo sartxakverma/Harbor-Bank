@@ -2,10 +2,14 @@ import java.util.*;
 
 /** Keeps customer sessions in memory. BankService serializes access. */
 final class CustomerSessions {
+
     private record Session(String card, long expires) {}
+
     private final Map<String, Session> sessions = new HashMap<>();
+
     // Website sessions cannot authorize balance queries or transactions.
     private record Applicant(String username, long expires) {}
+
     private final Map<String, Applicant> applicants = new HashMap<>();
     private static final long TIMEOUT_MS = 15 * 60 * 1000L;
 

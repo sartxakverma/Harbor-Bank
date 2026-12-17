@@ -8,3 +8,4 @@
 !public/
 !public/**
 public/app.js
+public/app.js.map

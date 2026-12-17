@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY frontend frontend
 COPY public public
-RUN npm run build
+RUN npm run build:production
 
 FROM eclipse-temurin:25-jdk AS backend
 WORKDIR /build

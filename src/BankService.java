@@ -3,6 +3,7 @@ import java.util.*;
 
 /** Coordinates one request at a time and rolls back failed database work. */
 final class BankService {
+
     private final Database database;
     private final CustomerSessions sessions = new CustomerSessions();
     private final RegistrationService registration = new RegistrationService();
@@ -11,42 +12,48 @@ final class BankService {
         this.database = database;
     }
 
-    synchronized String execute(Properties f) throws Exception {
+    synchronized String execute(Properties formData) throws Exception {
         try (Connection db = database.open()) {
             db.setAutoCommit(false);
             try {
-                return process(db,f);
+                return process(db, formData);
             } catch (Exception e) {
                 db.rollback();
                 throw e;
             }
         }
     }
-    private String process(Connection db,Properties f) throws Exception {
-        String op=f.getProperty("op",""), token=f.getProperty("token","");
-        long now=System.currentTimeMillis();
+
+    private String process(Connection db, Properties formData) throws Exception {
+        String op = formData.getProperty("op", ""),
+            token = formData.getProperty("token", "");
+        long now = System.currentTimeMillis();
         sessions.expire(now);
-        if(op.startsWith("admin")) return Admin.handle(db,f,op,token);
+        if (op.startsWith("admin")) return Admin.handle(db, formData, op, token);
         if (op.equals("logout")) {
             sessions.logout(token);
             return "{}";
         }
-        if (op.equals("contact")) return SupportInbox.submit(db, f);
-        if (op.equals("register") || op.equals("upgrade")) return registration.register(db, f);
+        if (op.equals("contact")) return SupportInbox.submit(db, formData);
+        if (op.equals("register") || op.equals("upgrade")) return registration.register(db, formData);
         if (op.equals("login")) {
-            String username = f.getProperty("username","").toLowerCase(Locale.ROOT);
-            String emailJson = registration.authenticateApplicant(db, username, f.getProperty("password",""));
+            String username = formData.getProperty("username", "").toLowerCase(Locale.ROOT);
+            String emailJson = registration.authenticateApplicant(
+                db,
+                username,
+                formData.getProperty("password", "")
+            );
             if (emailJson != null) {
                 db.commit();
                 String key = sessions.startApplication(username, now);
                 return """
-                    {"token":"%s","username":"%s","needsAccount":true,"email":%s}
-                    """.formatted(key, username, emailJson);
+                {"token":"%s","username":"%s","needsAccount":true,"email":%s}
+                """.formatted(key, username, emailJson);
             }
         }
         if (op.equals("signup")) {
             String username = sessions.requireApplicant(token);
-            String card = registration.openAccount(db, username, f);
+            String card = registration.openAccount(db, username, formData);
             CustomerAccount customer = new AccountRepository(db).byCard(card);
             db.commit();
             sessions.finishApplication(username);
@@ -54,10 +61,16 @@ final class BankService {
             sessions.refresh(key, card, now);
             return customer.dashboard(key, "");
         }
-        return handleAccount(db, f, op, token, now);
+        return handleAccount(db, formData, op, token, now);
     }
 
-    private String handleAccount(Connection db, Properties form, String op, String token, long now) throws Exception {
+    private String handleAccount(
+        Connection db,
+        Properties form,
+        String op,
+        String token,
+        long now
+    ) throws Exception {
         var accounts = new AccountRepository(db);
         String username = form.getProperty("username", "").toLowerCase(Locale.ROOT);
         String password = form.getProperty("password", "");
@@ -88,7 +101,8 @@ final class BankService {
                 TransactionRepository.recordChange(db, card, op, delta, account.balance());
             }
             case "statement" -> history = TransactionRepository.history(db, card);
-            case "balance" -> { }
+            case "balance" -> {
+            }
             default -> throw new IllegalArgumentException("Unknown action");
         }
         db.commit();

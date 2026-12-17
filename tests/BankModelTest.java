@@ -1,5 +1,6 @@
 /** Run directly with Java 24. No database or test framework required. */
 public class BankModelTest {
+
     public static void main(String[] args) {
         BankAccount account = new BankAccount(500);
         expect(account.apply("deposit", "10500") == 10500);

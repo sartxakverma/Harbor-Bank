@@ -99,7 +99,9 @@ For signup, follow RegistrationService.register, authenticateApplicant and openA
 
 ## Development
 
-Run npm ci and npm run build after a fresh checkout. Rebuild after editing frontend/main.jsx and refresh the browser. Java changes require a restart.
+Run `npm ci` and `npm run build` after a fresh checkout. Start with [frontend/main.jsx](frontend/main.jsx) and [frontend/Dashboard.jsx](frontend/Dashboard.jsx) to read the app. Edit the files in `frontend/` and rebuild after changes.
+
+The browser loads `public/app.js`, a compact bundle of Harbor Bank, React and the icons. Each build replaces this file. The local build also generates `public/app.js.map` so browser developer tools can show the original JSX under Sources. Git ignores both generated files. Docker builds the bundle without the map. Restart the Java server after changing Java files.
 
 Tests run on port 18082. Configure BANK_DB_USER and BANK_DB_PASSWORD in a local terminal for a test server with permissions on harbor_bank_test.*. Tests create demo records there and restart Java to check persistence.
 
