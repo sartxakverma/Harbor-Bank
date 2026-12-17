@@ -1428,6 +1428,27 @@ a {
   flex-wrap: wrap;
 }
 
+.admin-members {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.admin-members .mail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-members .mail .delete-message {
+  margin: 0;
+}
+@media (min-width: 800px) {
+  .admin-members {
+    grid-template-columns: 2fr 3fr;
+  }
+}
+
 /* Inbox and deletion dialog */
 .mail {
   margin: 12px 0;

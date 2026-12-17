@@ -78,7 +78,7 @@ final class BankHttpHandler implements HttpHandler {
             String key = URLDecoder.decode(parts[0], UTF_8);
             String value = URLDecoder.decode(parts[1], UTF_8);
             // Spaces at either end of a password are significant.
-            fields.setProperty(key, key.equals("password") ? value : value.strip());
+            fields.setProperty(key, (key.equals("password") || key.equals("confirm")) ? value : value.strip());
         }
         return fields;
     }

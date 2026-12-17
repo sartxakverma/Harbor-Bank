@@ -207,7 +207,41 @@ try {
   await api('adminInbox', {}, 400);
   if (process.env.TEST_ADMIN_PASSWORD) {
     const secret = process.env.TEST_ADMIN_PASSWORD;
-    const admin = (await api('adminLogin', { username: 'operator', password: secret })).token;
+    const owner = await api('adminLogin', { username: 'operator', password: secret });
+    assert.equal(owner.superAdmin, true);
+    const admin = owner.token;
+    const credentials = { username: 'staff' + Date.now(), password: secret };
+    const add = { ...credentials, token: admin, confirm: secret };
+    await api('adminRemove', { token: admin, id: 1, username: 'operator' }, 400);
+    await api('adminAdd', { ...add, confirm: 'different' }, 400);
+    const members = await api('adminAdd', add);
+    const staff = members.rows.find((row) => row.username === credentials.username);
+    assert.ok(staff);
+    const remove = { token: admin, ...staff };
+    try {
+      await api('adminAdd', { ...add, username: add.username.toUpperCase() }, 400);
+      const second = await api('adminAdd', { ...add, username: add.username + '_extra' });
+      assert.ok(second.rows.length >= 3);
+      const extra = second.rows.find((row) => row.username === add.username + '_extra');
+      await api('adminRemove', { token: admin, ...extra });
+      const login = await api('adminLogin', credentials);
+      assert.equal(login.superAdmin, false);
+      const session = { token: login.token };
+      await api('adminList', session);
+      await api('adminMembers', session, 400);
+      await api('adminAdd', { ...add, username: 'other', ...session }, 400);
+      await api('adminRemove', { ...remove, ...session }, 400);
+      await api('adminRemove', remove);
+      await api('adminList', session, 400);
+      await api('adminLogin', credentials, 400);
+    } finally {
+      const current = await api('adminMembers', { token: admin });
+      for (const row of current.rows) {
+        if ([credentials.username, credentials.username + '_extra'].includes(row.username)) {
+          await api('adminRemove', { token: admin, ...row });
+        }
+      }
+    }
     await api('balance', {}, 400);
     const list = await api('adminList', { token: admin, search: auth.username });
     assert.equal(list.rows[0].username, auth.username);

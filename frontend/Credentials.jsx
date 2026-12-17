@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-export function Secret({ name, label, digits, fresh = false }) {
+export function Secret({ name, label, digits, fresh = false, minimum = 8 }) {
   const [show, setShow] = useState(false);
   return (
     <label>
@@ -12,12 +12,12 @@ export function Secret({ name, label, digits, fresh = false }) {
           name={name}
           required
           autoComplete={digits ? 'off' : fresh ? 'new-password' : 'current-password'}
-          minLength={digits || 8}
+          minLength={digits || minimum}
           maxLength={digits || 128}
           inputMode={digits ? 'numeric' : undefined}
           pattern={digits ? '[0-9]{' + digits + '}' : undefined}
           placeholder={
-            digits ? digits + ' digits' : fresh ? 'At least 8 characters' : 'Enter your password'
+            digits ? digits + ' digits' : fresh ? `At least ${minimum} characters` : 'Enter your password'
           }
         />
         {!digits && (
@@ -34,7 +34,7 @@ export function Secret({ name, label, digits, fresh = false }) {
   );
 }
 
-export function Credentials({ fresh = false, username = '' }) {
+export function Credentials({ fresh = false, username = '', minimum = 8 }) {
   return (
     <>
       <label>
@@ -49,7 +49,7 @@ export function Credentials({ fresh = false, username = '' }) {
           placeholder={fresh ? 'Choose a username' : 'Enter your username'}
         />
       </label>
-      <Secret name="password" label="Password" fresh={fresh} />
+      <Secret name="password" label="Password" fresh={fresh} minimum={minimum} />
     </>
   );
 }

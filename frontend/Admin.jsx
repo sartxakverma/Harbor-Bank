@@ -13,7 +13,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { Credentials } from './Credentials';
+import { Credentials, Secret } from './Credentials';
 
 import { money } from './format';
 const when = (t) => new Date(t).toLocaleString('en-IN');
@@ -43,19 +43,25 @@ function Pages({ offset, count, busy, move }) {
   );
 }
 
-function DeleteMessage({ message, busy, onDelete }) {
+function ConfirmRemoval({ message, member, busy, onDelete }) {
+  const label = member ? 'Remove admin' : 'Delete message';
+  const titleId = 'delete-' + (member || message).id;
   const dialog = useRef(null);
   return (
     <>
       <button className="delete-message" disabled={busy} onClick={() => dialog.current.showModal()}>
         <Trash2 />
-        Delete message
+        {label}
       </button>
-      <dialog ref={dialog} className="delete-dialog" aria-labelledby={'delete-' + message.id}>
+      <dialog ref={dialog} className="delete-dialog" aria-labelledby={titleId}>
         <Trash2 />
-        <h3 id={'delete-' + message.id}>Delete this message?</h3>
-        <strong>{message.subject}</strong>
-        <p>This permanently removes the message from your inbox. You can’t undo this.</p>
+        <h3 id={titleId}>{member ? "Remove this admin?" : "Delete this message?"}</h3>
+        <strong>{member ? member.username : message.subject}</strong>
+        <p>
+          {member
+            ? 'This admin will lose access immediately. Their activity history will remain.'
+            : 'This permanently removes the message from your inbox. You can’t undo this.'}
+        </p>
         <div>
           <button onClick={() => dialog.current.close()}>Cancel</button>
           <button
@@ -66,7 +72,7 @@ function DeleteMessage({ message, busy, onDelete }) {
               onDelete();
             }}
           >
-            Delete message
+            {label}
           </button>
         </div>
       </dialog>
@@ -75,6 +81,7 @@ function DeleteMessage({ message, busy, onDelete }) {
 }
 
 export default function Admin({ themeSwitch }) {
+  const [superAdmin, setSuperAdmin] = useState(false);
   const [notice, setNotice] = useState('');
   const [token, setToken] = useState('');
   const [screen, setScreen] = useState('customers');
@@ -99,6 +106,7 @@ export default function Admin({ themeSwitch }) {
   }, [expires, token]);
 
   function clear() {
+    setSuperAdmin(false);
     setToken('');
     setData({});
     setSearch('');
@@ -127,6 +135,7 @@ export default function Admin({ themeSwitch }) {
       }
       if (action === 'login') {
         const result = await request('adminLogin', fields);
+        setSuperAdmin(result.superAdmin);
         fields = { token: result.token };
         action = 'customers';
       }
@@ -139,6 +148,12 @@ export default function Admin({ themeSwitch }) {
         setOffset(start);
         setQuery(q);
         setSearch(q);
+      }
+      if (action === 'members') setData(await request('adminMembers'));
+      if (action === 'adminAdd' || action === 'adminRemove') {
+        setData(await request(action, fields));
+        setNotice(action === 'adminAdd' ? 'Admin added.' : 'Admin removed.');
+        return;
       }
       if (action === 'inbox') setData(await request('adminInbox', fields));
       if (action === 'deleteMessage') {
@@ -238,9 +253,44 @@ export default function Admin({ themeSwitch }) {
               <History />
               Activity log
             </button>
+            {superAdmin && (
+              <button aria-pressed={screen === 'members'} disabled={busy} onClick={() => run('members')}>
+                <ShieldCheck />
+                Admins
+              </button>
+            )}
           </div>
           {alert}
-          {screen === 'customers' ? (
+          {screen === 'members' && superAdmin ? (
+            <>
+              <h2>Manage admins</h2>
+              {notice && <p role="status">{notice}</p>}
+              <div className="admin-members">
+                <form key={data.rows.length} onSubmit={submit('adminAdd')} autoComplete="off">
+                  <h3>Add admin</h3>
+                  <Credentials fresh minimum={12} />
+                  <Secret name="confirm" label="Confirm password" fresh minimum={12} />
+                  <button className="primary" disabled={busy}>Add admin</button>
+                </form>
+                <div>
+                  {data.rows.map((member) => (
+                    <div className="mail" key={member.id}>
+                      <strong>{member.username}</strong>
+                      {member.id === '1' ? (
+                        <span>Super admin · You</span>
+                      ) : (
+                        <ConfirmRemoval
+                          member={member}
+                          busy={busy}
+                          onDelete={() => run('adminRemove', member)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : screen === 'customers' ? (
             <>
               <div className="stats">
                 {[
@@ -317,7 +367,7 @@ export default function Admin({ themeSwitch }) {
                     </span>
                   </summary>
                   <p>{m.message}</p>
-                  <DeleteMessage
+                  <ConfirmRemoval
                     message={m}
                     busy={busy}
                     onDelete={() => run('deleteMessage', { id: m.id, offset: data.offset })}

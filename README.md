@@ -8,9 +8,19 @@ Harbor Bank is a Java and React banking simulator backed by MySQL. Register, ope
 - **MySQL database** — [Filess.io](https://filess.io/) → Databases → select the database that matches `BANK_DB_NAME` in Render. Check Overview and Connections for the connection details.
 - **Source code** — [Harbor-Bank on GitHub](https://github.com/sartxakverma/Harbor-Bank).
 
-## Add a second admin to the live website
+## Manage admins
 
-Harbor Bank supports two admins with equal permissions. You need the first admin’s password.
+The first admin (ID 1) is the **super admin**. Existing logins keep their passwords. There is no two-admin limit.
+
+1. Sign in to the [admin panel](https://harbor-bank.onrender.com/admin) with the first account and open **Admins**.
+2. To add someone, enter a unique username, type their password twice (12–128 characters) and select **Add admin**.
+3. To revoke access, select **Remove admin** next to their name and confirm. Their sessions stop working and the activity log stays intact.
+
+Only the super admin can manage admins. The super admin cannot be removed.
+
+## First admin setup on an empty hosted database
+
+Skip this if an admin already exists. On the first deployment after upgrading, the database user needs permission to alter `bank_admin` to support additional accounts.
 
 1. Open a new PowerShell terminal in IntelliJ at the project root.
 2. Run this block and enter the **Filess.io** host, port and database name when asked.
@@ -22,14 +32,14 @@ Harbor Bank supports two admins with equal permissions. You need the first admin
    $env:BANK_CREATE_DB = "false"
    $env:BANK_DB_USER = $null
    $env:BANK_DB_PASSWORD = $null
-   .\StartBank.cmd --add-admin
+   .\StartBank.cmd --setup-admin
    ```
 
 3. At `Local MySQL username`, enter the **Filess database username**, then its password.
-4. Enter the first admin’s password. Choose a different username for the second admin and enter the new password twice (12–128 characters).
+4. Choose a super admin username and enter the password twice (12–128 characters).
 5. Close the terminal tab to clear the hosted database settings. Test the new login on the [live admin page](https://harbor-bank.onrender.com/admin).
 
-For an empty database, use `.\StartBank.cmd --setup-admin` in step 2 to create the first admin. Keep passwords out of GitHub.
+Keep passwords out of GitHub.
 
 ## Project layout
 

@@ -4,20 +4,14 @@ import java.util.*;
 
 final class Admin {
 
-    private record Login(String name, long expires) {}
+    private record Login(AdminAccount account, long expires) {}
 
     private static final Map<String, Login> logins = new HashMap<>();
     private static final Deque<Long> failures = new ArrayDeque<>();
     private static final long TEN_MINUTES = 600_000L;
 
     static void tables(Statement sql) throws SQLException {
-        sql.execute(
-            """
-            CREATE TABLE IF NOT EXISTS bank_admin (
-                id TINYINT PRIMARY KEY, username VARCHAR(40) NOT NULL,
-                password_hash CHAR(64) NOT NULL, salt CHAR(36) NOT NULL
-            ) ENGINE=InnoDB"""
-        );
+        AdminAccount.initialize(sql);
         sql.execute(
             """
             CREATE TABLE IF NOT EXISTS admin_events (
@@ -27,8 +21,7 @@ final class Admin {
         );
     }
 
-    // Local console only. No web endpoint can register an administrator.
-    static void setup(Database database, boolean addingSecond) throws Exception {
+    static void setup(Database database, boolean addingAdmin) throws Exception {
         Console console = System.console();
         if (console == null) throw new IllegalStateException(
             "Run the admin command in an interactive terminal."
@@ -39,50 +32,26 @@ final class Admin {
             ResultSet row = s.executeQuery("SELECT id, username FROM bank_admin ORDER BY id")
         ) {
             boolean hasAdmin = row.next();
-            if (hasAdmin && !addingSecond) {
-                console.printf("Administrator already configured. Use --add-admin for a second login.%n");
+            if (hasAdmin && !addingAdmin) {
+                console.printf("Administrator already configured. Use the Admins tab to add another login.%n");
                 return;
             }
             String owner = null;
-            if (addingSecond) {
+            if (addingAdmin) {
                 if (!hasAdmin || row.getInt("id") != 1) {
                     console.printf("Create the first administrator with --setup-admin first.%n");
                     return;
                 }
                 owner = row.getString("username");
-                if (row.next()) {
-                    console.printf("Two administrators already exist. No changes made.%n");
-                    return;
-                }
                 String current = new String(console.readPassword("First administrator password: "));
                 verify(db, owner, current, System.currentTimeMillis());
             }
-            String name = console.readLine("New admin username: ").strip().toLowerCase(Locale.ROOT);
-            Validation.check(!name.equalsIgnoreCase(owner), "Choose a different administrator username.");
-            Validation.check(
-                name.matches("[a-z0-9._]{3,40}"),
-                "Use 3–40 letters, digits, dots or underscores"
-            );
-            String secret = new String(console.readPassword("New admin password (12–128 characters): "));
-            Validation.check(
-                !secret.isBlank() && secret.length() >= 12 && secret.length() <= 128,
-                "Invalid password length"
-            );
-            Validation.check(
-                secret.equals(new String(console.readPassword("Repeat password: "))),
-                "Passwords do not match"
-            );
-            String salt = UUID.randomUUID().toString();
+            String username = console.readLine("New admin username: ");
+            String password = new String(console.readPassword("New admin password (12–128 characters): "));
+            String repeat = new String(console.readPassword("Repeat password: "));
             db.setAutoCommit(false);
-            Database.update(
-                db,
-                "INSERT INTO bank_admin(id,username,password_hash,salt) VALUES (?,?,?,?)",
-                addingSecond ? 2 : 1,
-                name,
-                Credentials.hash(secret, salt),
-                salt
-            );
-            if (addingSecond) audit(db, owner, "Added admin: " + name, null);
+            String name = AdminAccount.create(db, username, password, repeat, !addingAdmin);
+            if (addingAdmin) audit(db, owner, "Added admin: " + name, null);
             db.commit();
             console.printf("Administrator created. Open /admin to sign in.%n");
         }
@@ -104,11 +73,11 @@ final class Admin {
         );
     }
 
-    private static void verify(Connection db, String name, String password, long now) throws Exception {
+    private static AdminAccount verify(Connection db, String name, String password, long now) throws Exception {
         while (!failures.isEmpty() && failures.peek() < now - 60_000) failures.remove();
         Validation.check(failures.size() < 5, "Too many failed checks. Try again in one minute.");
         try (var query = db.prepareStatement(
-            "SELECT username, password_hash, salt FROM bank_admin WHERE username=? AND id IN (1,2)"
+            "SELECT id, username, password_hash, salt FROM bank_admin WHERE username=?"
         )) {
             query.setString(1, name);
             try (var row = query.executeQuery()) {
@@ -116,7 +85,7 @@ final class Admin {
                 String salt = found ? row.getString("salt") : UUID.randomUUID().toString();
                 String hash = Credentials.hash(password, salt);
                 if (found && name.equals(row.getString("username")) && hash.equals(row.getString("password_hash"))) {
-                    return;
+                    return new AdminAccount(row.getLong("id"), name, salt);
                 }
             }
         }
@@ -142,16 +111,18 @@ final class Admin {
         String password = formData.getProperty("password", "");
         if (op.equals("adminLogin")) {
             String name = formData.getProperty("username", "").toLowerCase(Locale.ROOT);
-            verify(db, name, password, now);
+            AdminAccount account = verify(db, name, password, now);
             String key = UUID.randomUUID().toString();
             audit(db, name, "Signed in", null);
             db.commit();
-            logins.put(key, new Login(name, now + TEN_MINUTES));
-            return "{\"token\":\"" + key + "\"}";
+            logins.put(key, new Login(account, now + TEN_MINUTES));
+            return "{\"token\":\"" + key + "\",\"superAdmin\":" + account.isOwner() + "}";
         }
         Login login = logins.get(token);
         Validation.check(login != null, "Admin session expired");
-        String actor = login.name;
+        AdminAccount account = login.account;
+        Validation.check(account.active(db), "Admin session expired");
+        String actor = account.name();
         String result;
         String card = null;
         if (op.equals("adminDetail")) {
@@ -173,6 +144,23 @@ final class Admin {
                 audit(db, actor, "Signed out", null);
                 db.commit();
                 return "{}";
+            }
+            case "adminMembers", "adminAdd", "adminRemove" -> {
+                Validation.check(account.isOwner(), "Only the super admin can manage admins");
+                String username = formData.getProperty("username", "");
+                if (op.equals("adminAdd")) {
+                    String name = AdminAccount.create(db, username, password,
+                        formData.getProperty("confirm", ""), false);
+                    audit(db, actor, "Added admin: " + name, null);
+                } else if (op.equals("adminRemove")) {
+                    long id = Long.parseLong(formData.getProperty("id", "0"));
+                    AdminAccount.remove(db, id, username);
+                    audit(db, actor, "Removed admin: " + username, null);
+                }
+                String members = rows(db, """
+                    SELECT JSON_OBJECT('id', CAST(id AS CHAR), 'username', username)
+                    FROM bank_admin ORDER BY id""");
+                result = "{\"rows\":" + members + "}";
             }
             case "adminList" -> {
                 String text = formData.getProperty("search", "");
@@ -269,7 +257,7 @@ final class Admin {
             default -> throw new IllegalArgumentException("Unknown admin action");
         }
         db.commit();
-        logins.put(token, new Login(actor, now + TEN_MINUTES));
+        logins.put(token, new Login(account, now + TEN_MINUTES));
         return result;
     }
 }
