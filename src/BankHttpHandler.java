@@ -39,6 +39,8 @@ final class BankHttpHandler implements HttpHandler {
                         case "/app.js.map" -> "application/json";
                         case "/manrope.woff2" -> "font/woff2";
                         case "/style.css" -> "text/css";
+                        case "/favicon.ico" -> "image/x-icon";
+                        case "/harbor.png", "/harbor-preview.png" -> "image/png";
                         default -> throw new IllegalArgumentException("Unknown route");
                     };
                     body = Files.readAllBytes(
