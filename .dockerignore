@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!frontend/
+!frontend/**
+!src/
+!src/**
+!public/
+!public/**
+public/app.js
