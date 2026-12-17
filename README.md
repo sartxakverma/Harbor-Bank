@@ -29,6 +29,8 @@ The default MySQL endpoint is 127.0.0.1 port 3306 with TLS required. Set BANK_DB
 
 Run `.\AuditBank.cmd` from IntelliJ to list tables and summary counts for local harbor_bank. This read-only report goes to out/database-audit.txt. Review legacy accounts and pending registrations individually before any cleanup.
 
+After stopping legacy server versions, run `.\CleanupBank.cmd` from IntelliJ with a MySQL login that has DROP permission. It checks the two retired reset tables, skips populated or absent tables, and removes empty ones. The summary is saved to out/database-cleanup.txt.
+
 ## Registration and support
 
 Register with an email, username and matching passwords. Registration signs you in automatically. Choose Open an account and complete all three application pages, including your transaction PIN. You can cancel and return later to start again. Only a successful submission creates a bank account and card. Existing account holders go directly to the dashboard.
